@@ -1,0 +1,315 @@
+```html
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Side RPG</title>
+<style>
+
+body{
+background:black;
+color:white;
+font-family:monospace;
+text-align:center;
+}
+
+canvas{
+border:3px solid white;
+background:#222;
+}
+
+button{
+margin:4px;
+padding:8px;
+font-size:16px;
+}
+
+</style>
+</head>
+<body>
+
+<h1>⚔ 横スクロールRPG</h1>
+
+<canvas id="game" width="800" height="400"></canvas>
+
+<div>
+HP <span id="hp"></span>
+MP <span id="mp"></span>
+LV <span id="lv"></span>
+EXP <span id="exp"></span>
+</div>
+
+<div id="commands"></div>
+
+<p id="text"></p>
+
+<script>
+
+const canvas=document.getElementById("game")
+const ctx=canvas.getContext("2d")
+
+let keys={}
+
+document.addEventListener("keydown",e=>keys[e.key]=true)
+document.addEventListener("keyup",e=>keys[e.key]=false)
+
+let player={
+x:100,
+y:300,
+hp:120,
+mp:30,
+lv:1,
+exp:0,
+atk:12,
+pot:3
+}
+
+let camera=0
+
+const enemies=[
+{name:"スライム",hp:30,atk:5,exp:10},
+{name:"ゴブリン",hp:60,atk:10,exp:20},
+{name:"オーク",hp:100,atk:15,exp:40},
+{name:"ドラゴン",hp:200,atk:25,exp:80}
+]
+
+let worldEnemies=[]
+
+for(let i=0;i<15;i++){
+
+let e=JSON.parse(JSON.stringify(
+enemies[Math.floor(Math.random()*enemies.length)]
+))
+
+e.x=300+i*300
+e.y=300
+
+worldEnemies.push(e)
+
+}
+
+let battle=false
+let currentEnemy=null
+let defending=false
+
+function updateUI(){
+
+hp.textContent=player.hp
+mp.textContent=player.mp
+lv.textContent=player.lv
+exp.textContent=player.exp
+
+}
+
+function startBattle(enemy){
+
+battle=true
+currentEnemy=enemy
+
+commands.innerHTML=`
+<button onclick="attack()">攻撃</button>
+<button onclick="magic()">魔法</button>
+<button onclick="defend()">防御</button>
+<button onclick="potion()">ポーション</button>
+`
+
+text.textContent=enemy.name+"が現れた！"
+
+}
+
+function attack(){
+
+let dmg=player.atk+Math.floor(Math.random()*6)
+
+currentEnemy.hp-=dmg
+
+text.textContent="攻撃 "+dmg
+
+enemyTurn()
+
+}
+
+function magic(){
+
+if(player.mp<5)return
+
+player.mp-=5
+
+let dmg=20+Math.floor(Math.random()*15)
+
+currentEnemy.hp-=dmg
+
+text.textContent="🔥ファイア "+dmg
+
+enemyTurn()
+
+}
+
+function defend(){
+
+defending=true
+text.textContent="防御"
+
+enemyTurn()
+
+}
+
+function potion(){
+
+if(player.pot<=0)return
+
+player.pot--
+
+player.hp+=40
+
+text.textContent="HP回復"
+
+enemyTurn()
+
+}
+
+function enemyTurn(){
+
+if(currentEnemy.hp<=0){
+
+text.textContent=currentEnemy.name+"を倒した！"
+
+player.exp+=currentEnemy.exp
+
+worldEnemies.splice(worldEnemies.indexOf(currentEnemy),1)
+
+battle=false
+commands.innerHTML=""
+
+levelUp()
+updateUI()
+
+return
+}
+
+let dmg=currentEnemy.atk
+
+if(defending)dmg=Math.floor(dmg/2)
+
+player.hp-=dmg
+
+defending=false
+
+if(player.hp<=0){
+
+alert("ゲームオーバー")
+location.reload()
+
+}
+
+updateUI()
+
+}
+
+function levelUp(){
+
+if(player.exp>=player.lv*40){
+
+player.lv++
+player.hp+=30
+player.mp+=10
+player.atk+=5
+
+text.textContent="レベルアップ！"
+
+}
+
+}
+
+function update(){
+
+if(battle)return
+
+if(keys["ArrowRight"]){
+
+player.x+=4
+
+}
+
+if(keys["ArrowLeft"]){
+
+player.x-=4
+
+}
+
+camera=player.x-200
+
+worldEnemies.forEach(e=>{
+
+if(Math.abs(player.x-e.x)<30){
+
+startBattle(e)
+
+}
+
+})
+
+keys={}
+
+}
+
+function drawWorld(){
+
+ctx.clearRect(0,0,800,400)
+
+ctx.fillStyle="green"
+ctx.fillRect(0,330,2000,70)
+
+ctx.fillStyle="cyan"
+ctx.fillRect(player.x-camera,player.y,30,30)
+
+worldEnemies.forEach(e=>{
+
+ctx.fillStyle="red"
+ctx.fillRect(e.x-camera,e.y,30,30)
+
+})
+
+}
+
+function drawBattle(){
+
+ctx.clearRect(0,0,800,400)
+
+ctx.fillStyle="purple"
+ctx.fillRect(500,150,100,100)
+
+ctx.fillStyle="cyan"
+ctx.fillRect(100,200,60,60)
+
+ctx.fillStyle="white"
+ctx.fillText(currentEnemy.name,500,140)
+
+}
+
+function loop(){
+
+update()
+
+if(battle){
+
+drawBattle()
+
+}else{
+
+drawWorld()
+
+}
+
+requestAnimationFrame(loop)
+
+}
+
+updateUI()
+loop()
+
+</script>
+
+</body>
+</html>
+```
